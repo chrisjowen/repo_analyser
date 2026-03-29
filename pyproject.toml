@@ -6,6 +6,9 @@ authors = ["Chris Owen <chris.j.owen@hotmail.co.uk>"]
 readme = "README.md"
 packages = [{include = "repo_analyser", from = "src"}]
 
+[tool.poetry.scripts]
+repo-analyser = "repo_analyser.cli:main"
+
 [tool.poetry.dependencies]
 python = "^3.12"
 gitpython = "^3.1.46"
