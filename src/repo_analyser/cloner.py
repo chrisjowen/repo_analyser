@@ -7,6 +7,15 @@ def is_github_url(source: str) -> bool:
     return bool(re.match(r"https?://github\.com/", source))
 
 
+def is_github_shorthand(source: str) -> bool:
+    """Matches 'org/repo' pattern (no slashes beyond the single one)."""
+    return bool(re.match(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$", source))
+
+
+def expand_github_shorthand(source: str) -> str:
+    return f"https://github.com/{source}"
+
+
 def _parse_url_parts(url: str) -> tuple[str, str]:
     match = re.search(r"github\.com/([^/]+)/([^/.]+)", url)
     if not match:
