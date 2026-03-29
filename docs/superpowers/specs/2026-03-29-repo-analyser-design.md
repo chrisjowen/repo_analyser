@@ -121,6 +121,9 @@ analyser = Analyser()
 # Analyse with all reports
 results: list[ReportEnvelope] = await analyser.analyse("/path/to/repo")
 
+# Override org/repo (takes precedence over origin remote inference)
+results = await analyser.analyse("/path/to/repo", org="my-org", repo="my-repo")
+
 # Analyse with specific reports and config
 results = await analyser.analyse(
     "/path/to/repo",
@@ -151,10 +154,14 @@ repo-analyser analyse /path/to/repo --reports hotspots,languages
 # Custom output directory (default: ./reports/)
 repo-analyser analyse /path/to/repo --output ./my-reports
 
+# Override org/repo
+repo-analyser analyse /path/to/repo --org my-org --repo my-repo
+
 # Per-report config via YAML file
 repo-analyser analyse /path/to/repo --config config.yaml
 ```
 
+- `--org` and `--repo` override inference from origin remote
 - GitHub URLs are cloned to `repos/` directory (gitignored)
 - Each report is written as `{report_name}.json` to the output directory
 - `--reports` filters which reports to run (all by default)
@@ -233,4 +240,4 @@ The `Analyser` imports this registry. The `--reports` CLI flag and the `reports=
 3. **Async report interface**: Supports current pure-computation reports and future LLM-powered reports without interface changes.
 4. **Single-pass collection**: One walk over all commits for performance; reports operate on the collected dataset independently.
 5. **Pluggable reports with optional config**: Easy to add new report types. Config dict allows per-report customization.
-6. **Org from origin remote**: Parsed from the origin remote URL, `None` if no remote exists.
+6. **Org/repo resolution**: Use explicit `org`/`repo` params if provided, otherwise infer from origin remote URL, fall back to `None`/directory name.
