@@ -8,7 +8,7 @@ A Python library (with CLI wrapper) that analyses git repositories by walking al
 
 ### Approach: Single-pass collection, pluggable async report generators
 
-1. **Collector** — walks all commits once, produces a list of `CommitRecord` Pydantic models
+1. **Collector** — walks all commits on the default branch once, produces a list of `CommitRecord` Pydantic models. Also snapshots the current file tree for reports that need it (Languages, Hotspots cold spots).
 2. **Report generators** — each takes the commit dataset + repo context + optional config, returns a `ReportEnvelope`
 3. **Analyser** — orchestrates: runs the collector, then fans out report generation concurrently via `asyncio.gather`
 
@@ -48,6 +48,7 @@ repo_analyser/
 ```python
 class FileChange(BaseModel):
     path: str
+    old_path: str | None = None  # populated for renames
     insertions: int
     deletions: int
     change_type: str  # added, modified, deleted, renamed
@@ -74,6 +75,7 @@ class RepoContext(BaseModel):
     remote_url: str | None
     default_branch: str
     local_path: Path
+    file_tree: list[str]  # all file paths in current HEAD tree
 ```
 
 ### ReportEnvelope
@@ -82,7 +84,7 @@ class RepoContext(BaseModel):
 class ReportEnvelope(BaseModel):
     repo: str
     org: str | None
-    date: datetime
+    generated_at: datetime  # when the analysis was run
     report_name: str
     data: dict[str, Any]
 ```
@@ -164,21 +166,21 @@ Full commit log — list of all commits with author, message, timestamp, file ch
 
 ### 2. Commit Activity (`commit_activity`)
 - Total commits per author
-- Weekly buckets (Sun-Sun) with per-author breakdown
+- Weekly buckets (ISO weeks, Mon-Sun, timestamps normalized to UTC) with per-author breakdown
 - Overall timeline
 
 ### 3. Hotspots (`hotspots`)
 - Files ranked by change frequency
 - Directories ranked by change frequency
-- Cold spots — files with zero changes
+- Cold spots — files in current tree with zero changes (derived from `RepoContext.file_tree`)
 
 ### 4. Knowledge Distribution (`knowledge`)
 - Per top-level folder: which authors have made the most changes
 - Bus factor per folder (how many authors cover 80% of changes)
 
 ### 5. Languages (`languages`)
-- Inferred from file extensions across the latest tree
-- Percentage of files and lines per language
+- Inferred from file extensions across the current HEAD tree (via `RepoContext.file_tree`)
+- Percentage of files per language (line counting deferred — would require reading file contents)
 
 ### 6. Code Churn (`churn`)
 - Files ranked by total insertions + deletions
@@ -188,6 +190,33 @@ Full commit log — list of all commits with author, message, timestamp, file ch
 ### 7. File Coupling (`coupling`)
 - Pairs of files frequently changed in the same commit
 - Ranked by co-change frequency
+
+## Cloner Behaviour
+
+- Accepts GitHub HTTPS URLs (e.g., `https://github.com/org/repo`)
+- Clones to `repos/{org}/{repo}` directory
+- If the directory already exists, does a `git fetch` + reset instead of re-cloning
+- Invalid URLs or network failures raise exceptions — the CLI catches and displays errors
+- Private repos are not supported in v1 (no auth mechanism)
+
+## Report Registry
+
+Reports are registered via a dictionary in `reports/__init__.py`:
+
+```python
+REPORTS: dict[str, type[BaseReport]] = {
+    "raw_commits": RawCommitsReport,
+    "commit_activity": CommitActivityReport,
+    ...
+}
+```
+
+The `Analyser` imports this registry. The `--reports` CLI flag and the `reports=` library parameter filter by these keys. New reports are added by creating a module and adding an entry to the registry.
+
+## Limitations
+
+- **Large repos**: All commits are held in memory. For very large repos (100k+ commits), memory usage may be significant. A `--since` date filter can be added later to bound the dataset.
+- **CLI overwrites**: Running the same analysis twice to the same output directory overwrites existing report files.
 
 ## Key Dependencies
 
