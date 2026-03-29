@@ -41,11 +41,17 @@ async def _analyse(source, output, reports, org, repo, config) -> int:
         repo_path, org=org, repo=repo, reports=report_names, report_config=report_config,
     )
 
+    first = results[0] if results else None
+    org_name = first.org or "unknown" if first else "unknown"
+    repo_name = first.repo or "unknown" if first else "unknown"
+    report_dir = output_dir / org_name / repo_name
+    report_dir.mkdir(parents=True, exist_ok=True)
+
     for envelope in results:
-        out_file = output_dir / f"{envelope.report_name}.json"
+        out_file = report_dir / f"{envelope.report_name}.json"
         out_file.write_text(envelope.model_dump_json(indent=2))
         click.echo(f"  Wrote {out_file}")
-    click.echo(f"Done. {len(results)} reports written to {output_dir}")
+    click.echo(f"Done. {len(results)} reports written to {report_dir}")
     return 0
 
 

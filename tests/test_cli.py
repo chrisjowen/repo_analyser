@@ -14,7 +14,7 @@ class TestCliAnalyseLocal:
         )
 
         assert result.exit_code == 0, result.output
-        json_files = list(output_dir.glob("*.json"))
+        json_files = list(output_dir.rglob("*.json"))
         assert len(json_files) > 0
 
     def test_analyse_local_output_is_valid_json(self, single_commit_repo, tmp_path):
@@ -25,7 +25,7 @@ class TestCliAnalyseLocal:
             ["analyse", str(single_commit_repo), "--output", str(output_dir)],
         )
 
-        for path in output_dir.glob("*.json"):
+        for path in output_dir.rglob("*.json"):
             data = json.loads(path.read_text())
             assert "report_name" in data
             assert "generated_at" in data
@@ -54,7 +54,7 @@ class TestCliAnalyseWithReportsFilter:
         )
 
         assert result.exit_code == 0, result.output
-        json_files = list(output_dir.glob("*.json"))
+        json_files = list(output_dir.rglob("*.json"))
         assert len(json_files) == 1
         assert json_files[0].name == "raw_commits.json"
 
@@ -71,7 +71,7 @@ class TestCliAnalyseWithReportsFilter:
         )
 
         assert result.exit_code == 0, result.output
-        names = {f.stem for f in output_dir.glob("*.json")}
+        names = {f.stem for f in output_dir.rglob("*.json")}
         assert names == {"raw_commits", "languages"}
 
 
@@ -91,6 +91,7 @@ class TestCliAnalyseWithOrgRepo:
         )
 
         assert result.exit_code == 0, result.output
-        data = json.loads((output_dir / "raw_commits.json").read_text())
+        report_file = next(output_dir.rglob("raw_commits.json"))
+        data = json.loads(report_file.read_text())
         assert data["org"] == "myorg"
         assert data["repo"] == "myrepo"
