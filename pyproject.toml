@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "repo-analyser"
+version = "0.1.0"
+description = ""
+authors = ["Chris Owen <chris.j.owen@hotmail.co.uk>"]
+readme = "README.md"
+packages = [{include = "repo_analyser", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+gitpython = "^3.1.46"
+pydantic = "^2.12.5"
+click = "^8.3.1"
+pyyaml = "^6.0.3"
+
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.0.2"
+pytest-asyncio = "^1.3.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
