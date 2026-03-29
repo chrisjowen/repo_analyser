@@ -2,7 +2,6 @@ import pytest
 from repo_analyser.analyser import Analyser
 
 
-@pytest.mark.skip(reason="requires reports registered in Task 3")
 async def test_analyse_returns_all_reports(single_commit_repo):
     analyser = Analyser()
     results = await analyser.analyse(single_commit_repo)
@@ -13,7 +12,6 @@ async def test_analyse_returns_all_reports(single_commit_repo):
         assert r.data is not None
 
 
-@pytest.mark.skip(reason="requires reports registered in Task 3")
 async def test_analyse_filter_reports(single_commit_repo):
     analyser = Analyser()
     results = await analyser.analyse(single_commit_repo, reports=["raw_commits"])
