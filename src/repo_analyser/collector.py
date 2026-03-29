@@ -33,8 +33,8 @@ def collect_commits(repo_path: Path) -> list[CommitRecord]:
         if commit.parents:
             diffs = commit.parents[0].diff(commit)
         else:
-            # NULL_TREE diffed to commit shows files as added (not deleted)
-            diffs = commit.diff(NULL_TREE, R=True)
+            # Diff from empty tree to commit shows files as added
+            diffs = commit.diff(NULL_TREE)
         # Get stats for insertions/deletions upfront
         stats = commit.stats.files
         for diff in diffs:
@@ -79,7 +79,7 @@ def build_repo_context(
         remote_url = git_repo.remotes.origin.url
         inferred_org = _parse_org_from_remote(remote_url)
         inferred_repo = _parse_repo_from_remote(remote_url)
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, IndexError):
         pass
     # Get default branch
     try:

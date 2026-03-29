@@ -31,6 +31,15 @@ def test_collect_commits(tmp_path):
     assert commits[1].message == "first commit"
     # Second commit should have 2 file changes
     assert len(commits[0].files_changed) == 2
+    # Initial commit: file should be "added"
+    initial = commits[1]
+    assert len(initial.files_changed) == 1
+    assert initial.files_changed[0].change_type == "added"
+    assert initial.files_changed[0].path == "hello.py"
+    # Second commit: hello.py modified, world.py added
+    changes = {fc.path: fc.change_type for fc in commits[0].files_changed}
+    assert changes["hello.py"] == "modified"
+    assert changes["world.py"] == "added"
 
 def test_build_repo_context(tmp_path):
     repo_dir = _init_test_repo(tmp_path)
